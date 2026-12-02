@@ -7,13 +7,12 @@ import {
   PanelRightOpen, ArrowUp, Paperclip, MoreHorizontal,
   Cpu, Database, Activity, Clock3, Sun, Moon,
   LogOut, Trash2, Search, Pencil, Copy, Check,
-  RotateCcw, Square
+  RotateCcw, Square, Menu, X
 } from "lucide-react";
 import "./App.css";
 import WorkspacePages from "./WorkspacePages";
 import "./WorkspacePages.css";
 
-// Local development + production API configuration
 const API = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 function MarkdownContent({ content }) {
@@ -68,6 +67,9 @@ function App() {
   const [responseProvider, setResponseProvider] = useState("");
 
   const [showPanel, setShowPanel] = useState(true);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [mobileInsightsOpen, setMobileInsightsOpen] = useState(false);
+
   const [theme, setTheme] = useState("dark");
   const [isSending, setIsSending] = useState(false);
   const [chatError, setChatError] = useState("");
@@ -201,6 +203,8 @@ function App() {
       setModel("Groq");
       setCompareMode(false);
       setActiveView("conversations");
+
+      setMobileSidebarOpen(false);
     } catch (error) {
       setChatError("Could not create a new conversation.");
     }
@@ -216,6 +220,7 @@ function App() {
     setFailedPrompt("");
     setCompareMode(false);
     setActiveView("conversations");
+    setMobileSidebarOpen(false);
 
     try {
       const response = await axios.get(
@@ -587,7 +592,26 @@ function App() {
 
   return (
     <div className={`app ${theme}`}>
-      <aside className="sidebar">
+      {(mobileSidebarOpen || mobileInsightsOpen) && (
+        <button
+          className="mobile-drawer-backdrop"
+          aria-label="Close panels"
+          onClick={() => {
+            setMobileSidebarOpen(false);
+            setMobileInsightsOpen(false);
+          }}
+        />
+      )}
+
+      <aside className={`sidebar ${mobileSidebarOpen ? "mobile-open" : ""}`}>
+        <button
+          className="mobile-close"
+          aria-label="Close navigation"
+          onClick={() => setMobileSidebarOpen(false)}
+        >
+          <X size={20} />
+        </button>
+
         <div className="brand">
           <div className="brand-mark">CR</div>
           <span>
@@ -606,7 +630,10 @@ function App() {
 
           <button
             className={`side-link ${activeView === "conversations" ? "active" : ""}`}
-            onClick={() => setActiveView("conversations")}
+            onClick={() => {
+              setActiveView("conversations");
+              setMobileSidebarOpen(false);
+            }}
           >
             <MessageSquare size={18} />
             Conversations
@@ -614,7 +641,10 @@ function App() {
 
           <button
             className={`side-link ${activeView === "arena" ? "active" : ""}`}
-            onClick={() => setActiveView("arena")}
+            onClick={() => {
+              setActiveView("arena");
+              setMobileSidebarOpen(false);
+            }}
           >
             <Cpu size={18} />
             Model arena
@@ -622,7 +652,10 @@ function App() {
 
           <button
             className={`side-link ${activeView === "memory" ? "active" : ""}`}
-            onClick={() => setActiveView("memory")}
+            onClick={() => {
+              setActiveView("memory");
+              setMobileSidebarOpen(false);
+            }}
           >
             <Database size={18} />
             Memory studio
@@ -630,7 +663,10 @@ function App() {
 
           <button
             className={`side-link ${activeView === "analytics" ? "active" : ""}`}
-            onClick={() => setActiveView("analytics")}
+            onClick={() => {
+              setActiveView("analytics");
+              setMobileSidebarOpen(false);
+            }}
           >
             <Activity size={18} />
             Usage analytics
@@ -693,7 +729,10 @@ function App() {
         <div className="sidebar-bottom">
           <button
             className={`side-link ${activeView === "settings" ? "active" : ""}`}
-            onClick={() => setActiveView("settings")}
+            onClick={() => {
+              setActiveView("settings");
+              setMobileSidebarOpen(false);
+            }}
           >
             <Settings size={18} />
             Settings
@@ -722,6 +761,17 @@ function App() {
 
       <main className="main">
         <header className="topbar">
+          <button
+            className="mobile-menu-button"
+            aria-label="Open navigation"
+            onClick={() => {
+              setMobileSidebarOpen(true);
+              setMobileInsightsOpen(false);
+            }}
+          >
+            <Menu size={20} />
+          </button>
+
           <div className="breadcrumb">
             <span>Workspace</span>
             <span className="slash">/</span>
@@ -738,7 +788,21 @@ function App() {
             </button>
 
             <button
-              className="icon-button"
+              className="icon-button mobile-insights-button"
+              aria-label="Open AI information panel"
+              onClick={() => {
+                setMobileInsightsOpen((open) => !open);
+                setMobileSidebarOpen(false);
+              }}
+            >
+              {mobileInsightsOpen
+                ? <PanelRightClose size={19} />
+                : <PanelRightOpen size={19} />}
+            </button>
+
+            <button
+              className="icon-button desktop-panel-button"
+              aria-label={showPanel ? "Hide AI information panel" : "Show AI information panel"}
               onClick={() => setShowPanel(!showPanel)}
             >
               {showPanel
@@ -1006,7 +1070,15 @@ function App() {
       </main>
 
       {showPanel && (
-        <aside className="insights">
+        <aside className={`insights ${mobileInsightsOpen ? "mobile-open" : ""}`}>
+          <button
+            className="mobile-close"
+            aria-label="Close AI information panel"
+            onClick={() => setMobileInsightsOpen(false)}
+          >
+            <X size={20} />
+          </button>
+
           <div className="panel-heading">
             <span>INTELLIGENCE</span>
             <MoreHorizontal size={19} />
