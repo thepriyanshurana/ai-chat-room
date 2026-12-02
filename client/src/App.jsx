@@ -13,7 +13,8 @@ import "./App.css";
 import WorkspacePages from "./WorkspacePages";
 import "./WorkspacePages.css";
 
-const API = "http://localhost:5000/api";
+// Local development + production API configuration
+const API = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 function MarkdownContent({ content }) {
   return (
