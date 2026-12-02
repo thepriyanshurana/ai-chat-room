@@ -19,10 +19,12 @@ function createToken(userId) {
 }
 
 function getCookieOptions() {
+  const isProduction = process.env.NODE_ENV === "production";
+
   return {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    secure: isProduction,
+    sameSite: isProduction ? "none" : "lax",
     path: "/",
     maxAge: 7 * 24 * 60 * 60 * 1000
   };
@@ -119,7 +121,6 @@ export const register = async (req, res) => {
         email: user.email
       }
     });
-
   } catch (error) {
     if (error.code === 11000) {
       return res.status(409).json({
@@ -199,7 +200,6 @@ export const login = async (req, res) => {
         email: user.email
       }
     });
-
   } catch (error) {
     console.log("Login Error:", error.message);
 
@@ -212,12 +212,10 @@ export const login = async (req, res) => {
 
 // Logout
 export const logout = (req, res) => {
-  res.clearCookie("token", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/"
-  });
+  const options = getCookieOptions();
+  delete options.maxAge;
+
+  res.clearCookie("token", options);
 
   res.json({
     success: true,

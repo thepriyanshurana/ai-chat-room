@@ -15,28 +15,32 @@ import aiRoutes from "./routes/aiRoutes.js";
 
 const app = express();
 
-// Security headers
+app.set("trust proxy", 1);
+
 app.use(helmet());
 
-// CORS configuration
+// Allow local frontend and deployed Vercel frontend
+const allowedOrigins = [
+  "http://localhost:5173",
+  process.env.CLIENT_URL
+].filter(Boolean);
+
 app.use(cors({
-  origin: "http://localhost:5173",
+  origin: function (origin, callback) {
+    if (!origin || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+
+    return callback(new Error("Not allowed by CORS"));
+  },
   credentials: true
 }));
 
-// Request body size limits
-app.use(express.json({
-  limit: "1mb"
-}));
-
-app.use(express.urlencoded({
-  extended: true,
-  limit: "1mb"
-}));
-
+app.use(express.json({ limit: "1mb" }));
+app.use(express.urlencoded({ extended: true, limit: "1mb" }));
 app.use(cookieParser());
 
-// Rate limiter: 10 AI requests per minute per IP
+// AI rate limiter
 const aiRateLimiter = rateLimit({
   windowMs: 60 * 1000,
   limit: 10,
@@ -48,7 +52,6 @@ const aiRateLimiter = rateLimit({
   }
 });
 
-// Apply rate limiting only to AI requests
 app.use((req, res, next) => {
   const isChatMessage =
     req.method === "POST" &&
@@ -78,11 +81,9 @@ app.use("/api/auth", authRoutes);
 app.use("/api/chats", chatRoutes);
 app.use("/api/ai", aiRoutes);
 
-// Handle request errors
+// Error handler
 app.use((error, req, res, next) => {
-  if (res.headersSent) {
-    return next(error);
-  }
+  if (res.headersSent) return next(error);
 
   if (error.type === "entity.too.large") {
     return res.status(413).json({
@@ -118,7 +119,6 @@ async function startServer() {
     app.listen(PORT, () => {
       console.log(`Chat Room Server running on port ${PORT}`);
     });
-
   } catch (error) {
     console.log("Server startup failed:", error.message);
     process.exit(1);
