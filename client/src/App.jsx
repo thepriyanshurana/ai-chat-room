@@ -2,19 +2,41 @@ import { useState, useEffect, useRef } from "react";
 import axios from "axios";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+
 import {
-  Plus, MessageSquare, Settings, PanelRightClose,
-  PanelRightOpen, ArrowUp, Paperclip, MoreHorizontal,
-  Cpu, Database, Activity, Clock3, Sun, Moon,
-  LogOut, Trash2, Search, Pencil, Copy, Check,
-  RotateCcw, Square, Menu, X
+  Plus,
+  MessageSquare,
+  Settings,
+  PanelRightClose,
+  PanelRightOpen,
+  ArrowUp,
+  Paperclip,
+  MoreHorizontal,
+  Cpu,
+  Database,
+  Activity,
+  Clock3,
+  Sun,
+  Moon,
+  LogOut,
+  Trash2,
+  Search,
+  Pencil,
+  Copy,
+  Check,
+  RotateCcw,
+  Square,
+  Menu,
+  X
 } from "lucide-react";
+
 import "./App.css";
 import WorkspacePages from "./WorkspacePages";
 import "./WorkspacePages.css";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
+// Display AI responses in Markdown format.
 function MarkdownContent({ content }) {
   return (
     <div className="markdown-content">
@@ -22,21 +44,38 @@ function MarkdownContent({ content }) {
         remarkPlugins={[remarkGfm]}
         components={{
           a: ({ node, ...props }) => (
-            <a {...props} target="_blank" rel="noopener noreferrer" />
+            <a
+              {...props}
+              target="_blank"
+              rel="noopener noreferrer"
+            />
           ),
+
           table: ({ node, ...props }) => (
             <div className="markdown-table-wrap">
               <table {...props} />
             </div>
           ),
-          pre: ({ node, ...props }) => <pre {...props} />,
+
+          pre: ({ node, ...props }) => (
+            <pre {...props} />
+          ),
+
           code: ({ node, className, children, ...props }) => {
             const isBlock = className?.includes("language-");
 
-            return isBlock ? (
-              <code className={className} {...props}>{children}</code>
-            ) : (
-              <code className="inline-code" {...props}>{children}</code>
+            if (isBlock) {
+              return (
+                <code className={className} {...props}>
+                  {children}
+                </code>
+              );
+            }
+
+            return (
+              <code className="inline-code" {...props}>
+                {children}
+              </code>
             );
           }
         }}
@@ -48,6 +87,7 @@ function MarkdownContent({ content }) {
 }
 
 function App() {
+  // Authentication
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
 
@@ -58,31 +98,37 @@ function App() {
   const [authError, setAuthError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  // Chat
   const [message, setMessage] = useState("");
   const [messages, setMessages] = useState([]);
   const [conversations, setConversations] = useState([]);
   const [activeConversation, setActiveConversation] = useState(null);
 
+  // AI models
   const [model, setModel] = useState("Groq");
   const [responseProvider, setResponseProvider] = useState("");
+  const [compareMode, setCompareMode] = useState(false);
 
+  // Layout and theme
   const [showPanel, setShowPanel] = useState(true);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [mobileInsightsOpen, setMobileInsightsOpen] = useState(false);
-
   const [theme, setTheme] = useState("dark");
+
+  // Message status
   const [isSending, setIsSending] = useState(false);
   const [chatError, setChatError] = useState("");
-  const [compareMode, setCompareMode] = useState(false);
+  const [failedPrompt, setFailedPrompt] = useState("");
 
+  // Other settings
   const [searchTerm, setSearchTerm] = useState("");
   const [copiedMessage, setCopiedMessage] = useState("");
-  const [failedPrompt, setFailedPrompt] = useState("");
   const [activeView, setActiveView] = useState("conversations");
 
   const messagesEndRef = useRef(null);
   const abortControllerRef = useRef(null);
 
+  // Scroll to the latest message.
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({
       behavior: "smooth",
@@ -90,12 +136,14 @@ function App() {
     });
   }, [messages, isSending]);
 
+  // Check login status.
   useEffect(() => {
     async function checkLogin() {
       try {
         const response = await axios.get(`${API}/auth/me`, {
           withCredentials: true
         });
+
         setUser(response.data.user);
       } catch (error) {
         setUser(null);
@@ -107,6 +155,7 @@ function App() {
     checkLogin();
   }, []);
 
+  // Load conversations after login.
   useEffect(() => {
     if (!user) return;
 
@@ -115,6 +164,7 @@ function App() {
         const response = await axios.get(`${API}/chats`, {
           withCredentials: true
         });
+
         setConversations(response.data.conversations || []);
       } catch (error) {
         console.log("Conversation loading error:", error.message);
@@ -124,8 +174,10 @@ function App() {
     loadConversations();
   }, [user]);
 
+  // Login and registration.
   async function handleAuth(e) {
     e.preventDefault();
+
     setAuthError("");
     setLoading(true);
 
@@ -156,6 +208,7 @@ function App() {
     }
   }
 
+  // Logout.
   async function handleLogout() {
     try {
       await axios.post(
@@ -177,8 +230,11 @@ function App() {
     }
   }
 
+  // Create a new chat.
   async function handleNewChat() {
-    if (isSending) stopGeneration();
+    if (isSending) {
+      stopGeneration();
+    }
 
     try {
       const response = await axios.post(
@@ -203,15 +259,17 @@ function App() {
       setModel("Groq");
       setCompareMode(false);
       setActiveView("conversations");
-
       setMobileSidebarOpen(false);
     } catch (error) {
       setChatError("Could not create a new conversation.");
     }
   }
 
+  // Open an existing chat.
   async function openConversation(conversation) {
-    if (isSending) stopGeneration();
+    if (isSending) {
+      stopGeneration();
+    }
 
     setActiveConversation(conversation);
     setMessages([]);
@@ -249,6 +307,7 @@ function App() {
     }
   }
 
+  // Rename a conversation.
   async function renameConversation(e, conversation) {
     e.stopPropagation();
 
@@ -281,17 +340,21 @@ function App() {
       }
     } catch (error) {
       setChatError(
-        error.response?.data?.message || "Could not rename conversation."
+        error.response?.data?.message ||
+        "Could not rename conversation."
       );
     }
   }
 
+  // Delete a conversation.
   async function deleteConversation(e, conversationId) {
     e.stopPropagation();
 
-    if (!window.confirm("Are you sure you want to delete this conversation?")) {
-      return;
-    }
+    const confirmDelete = window.confirm(
+      "Are you sure you want to delete this conversation?"
+    );
+
+    if (!confirmDelete) return;
 
     try {
       await axios.delete(`${API}/chats/${conversationId}`, {
@@ -315,9 +378,11 @@ function App() {
     }
   }
 
+  // Copy an AI response.
   async function copyResponse(text, messageId) {
     try {
       await navigator.clipboard.writeText(text);
+
       setCopiedMessage(messageId);
 
       setTimeout(() => {
@@ -328,10 +393,12 @@ function App() {
     }
   }
 
+  // Stop AI generation.
   function stopGeneration() {
     abortControllerRef.current?.abort();
   }
 
+  // Send a message.
   async function sendMessage(text = message) {
     if (!text.trim() || isSending) return;
 
@@ -347,12 +414,16 @@ function App() {
 
     setMessages((previous) => [
       ...previous,
-      { role: "user", text: userText }
+      {
+        role: "user",
+        text: userText
+      }
     ]);
 
     try {
       let conversation = activeConversation;
 
+      // Create a conversation if none is selected.
       if (!conversation) {
         const createResponse = await axios.post(
           `${API}/chats`,
@@ -361,6 +432,7 @@ function App() {
         );
 
         conversation = createResponse.data.conversation;
+
         setActiveConversation(conversation);
 
         setConversations((previous) => [
@@ -369,6 +441,7 @@ function App() {
         ]);
       }
 
+      // Compare responses from all providers.
       if (compareMode) {
         const response = await axios.post(
           `${API}/ai/compare`,
@@ -390,6 +463,7 @@ function App() {
           }
         ]);
       } else {
+        // Send message to the selected provider.
         const response = await axios.post(
           `${API}/chats/${conversation._id}/messages`,
           {
@@ -425,6 +499,7 @@ function App() {
         }
       }
 
+      // Refresh conversation list.
       const chatsResponse = await axios.get(`${API}/chats`, {
         withCredentials: true
       });
@@ -456,6 +531,7 @@ function App() {
     }
   }
 
+  // Regenerate an AI response.
   function regenerateResponse(index) {
     const previousUser = messages
       .slice(0, index)
@@ -468,18 +544,23 @@ function App() {
     sendMessage(previousUser.text);
   }
 
+  // Search conversations.
   const filteredConversations = conversations.filter((conversation) =>
     conversation.title.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  // Loading screen.
   if (authLoading) {
     return (
       <div className="auth-screen">
-        <div className="auth-loading">Preparing your workspace...</div>
+        <div className="auth-loading">
+          Preparing your workspace...
+        </div>
       </div>
     );
   }
 
+  // Login and registration screen.
   if (!user) {
     return (
       <div className="auth-screen">
@@ -489,6 +570,7 @@ function App() {
         <div className="auth-card">
           <div className="auth-brand">
             <div className="brand-mark">CR</div>
+
             <div>
               <h2>Chat Room</h2>
               <small>AI WORKSPACE</small>
@@ -497,11 +579,13 @@ function App() {
 
           <div className="auth-intro">
             <span className="auth-eyebrow">YOUR AI WORKSPACE</span>
+
             <h1>
               {authMode === "login"
                 ? "Sign in to your workspace."
                 : "Create your account."}
             </h1>
+
             <p>One space. Multiple AI models. Everything in sync.</p>
           </div>
 
@@ -509,6 +593,7 @@ function App() {
             {authMode === "register" && (
               <div className="auth-field">
                 <label>Full name</label>
+
                 <input
                   type="text"
                   placeholder="Your name"
@@ -521,6 +606,7 @@ function App() {
 
             <div className="auth-field">
               <label>Email address</label>
+
               <input
                 type="email"
                 placeholder="Enter your email"
@@ -532,6 +618,7 @@ function App() {
 
             <div className="auth-field">
               <label>Password</label>
+
               <input
                 type="password"
                 placeholder="Enter your password"
@@ -542,14 +629,23 @@ function App() {
               />
             </div>
 
-            {authError && <div className="auth-error">{authError}</div>}
+            {authError && (
+              <div className="auth-error">
+                {authError}
+              </div>
+            )}
 
-            <button className="auth-submit" type="submit" disabled={loading}>
+            <button
+              className="auth-submit"
+              type="submit"
+              disabled={loading}
+            >
               {loading
                 ? "Please wait..."
                 : authMode === "login"
                   ? "Continue to workspace"
                   : "Create account"}
+
               <ArrowUp size={17} />
             </button>
           </form>
@@ -564,13 +660,16 @@ function App() {
             {authMode === "login"
               ? "New to Chat Room?"
               : "Already have an account?"}
+
             <button
               onClick={() => {
                 setAuthMode(authMode === "login" ? "register" : "login");
                 setAuthError("");
               }}
             >
-              {authMode === "login" ? "Create an account" : "Sign in"}
+              {authMode === "login"
+                ? "Create an account"
+                : "Sign in"}
             </button>
           </div>
 
@@ -582,6 +681,7 @@ function App() {
     );
   }
 
+  // Workspace page titles.
   const viewTitles = {
     conversations: "Conversations",
     arena: "Model Arena",
@@ -592,6 +692,8 @@ function App() {
 
   return (
     <div className={`app ${theme}`}>
+
+      {/* Mobile background overlay */}
       {(mobileSidebarOpen || mobileInsightsOpen) && (
         <button
           className="mobile-drawer-backdrop"
@@ -603,7 +705,9 @@ function App() {
         />
       )}
 
+      {/* LEFT SIDEBAR */}
       <aside className={`sidebar ${mobileSidebarOpen ? "mobile-open" : ""}`}>
+
         <button
           className="mobile-close"
           aria-label="Close navigation"
@@ -614,6 +718,7 @@ function App() {
 
         <div className="brand">
           <div className="brand-mark">CR</div>
+
           <span>
             Chat Room
             <small>AI WORKSPACE</small>
@@ -673,11 +778,13 @@ function App() {
           </button>
         </div>
 
+        {/* RECENT CONVERSATIONS */}
         <div className="side-section history">
           <p className="section-label">RECENT</p>
 
           <div className="chat-search">
             <Search size={16} />
+
             <input
               type="text"
               placeholder="Search chats..."
@@ -726,7 +833,9 @@ function App() {
           )}
         </div>
 
+        {/* SIDEBAR BOTTOM */}
         <div className="sidebar-bottom">
+
           <button
             className={`side-link ${activeView === "settings" ? "active" : ""}`}
             onClick={() => {
@@ -759,8 +868,11 @@ function App() {
         </div>
       </aside>
 
+      {/* MAIN CONTENT */}
       <main className="main">
+
         <header className="topbar">
+
           <button
             className="mobile-menu-button"
             aria-label="Open navigation"
@@ -779,12 +891,18 @@ function App() {
           </div>
 
           <div className="top-actions">
+
             <button
               className="theme-toggle"
               onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
             >
-              {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
-              <span>{theme === "dark" ? "Light" : "Dark"}</span>
+              {theme === "dark"
+                ? <Sun size={17} />
+                : <Moon size={17} />}
+
+              <span>
+                {theme === "dark" ? "Light" : "Dark"}
+              </span>
             </button>
 
             <button
@@ -802,21 +920,34 @@ function App() {
 
             <button
               className="icon-button desktop-panel-button"
-              aria-label={showPanel ? "Hide AI information panel" : "Show AI information panel"}
+              aria-label={
+                showPanel
+                  ? "Hide AI information panel"
+                  : "Show AI information panel"
+              }
               onClick={() => setShowPanel(!showPanel)}
             >
               {showPanel
                 ? <PanelRightClose size={19} />
                 : <PanelRightOpen size={19} />}
             </button>
+
           </div>
         </header>
 
+        {/* CHAT PAGE */}
         {activeView === "conversations" ? (
+
           <section className="chat-area">
+
+            {/* WELCOME SCREEN */}
             {messages.length === 0 ? (
+
               <div className="welcome">
-                <div className="welcome-label">YOUR AI WORKSPACE</div>
+
+                <div className="welcome-label">
+                  YOUR AI WORKSPACE
+                </div>
 
                 <h1>
                   Think better.
@@ -830,6 +961,7 @@ function App() {
                 </p>
 
                 <div className="suggestions">
+
                   {[
                     "Explain a complex topic simply",
                     "Help me debug my code",
@@ -845,28 +977,43 @@ function App() {
                       <ArrowUp size={16} />
                     </button>
                   ))}
+
                 </div>
               </div>
+
             ) : (
+
+              /* CHAT MESSAGES */
               <div className="messages">
+
                 {messages.map((item, index) => (
+
                   <div className={`message ${item.role}`} key={index}>
+
+                    {/* COMPARISON MESSAGE */}
                     {item.role === "comparison" ? (
+
                       <>
-                        <div className="message-label">MODEL COMPARISON</div>
+                        <div className="message-label">
+                          MODEL COMPARISON
+                        </div>
 
                         <div className="comparison-grid">
+
                           {item.results.map((result) => (
+
                             <div
                               className="comparison-card"
                               key={result.provider}
                             >
+
                               <div className="comparison-title">
                                 <Cpu size={16} />
                                 <strong>{result.provider}</strong>
                               </div>
 
                               {result.success ? (
+
                                 <>
                                   <MarkdownContent content={result.reply} />
 
@@ -883,6 +1030,7 @@ function App() {
                                     {copiedMessage === `${index}-${result.provider}`
                                       ? <Check size={15} />
                                       : <Copy size={15} />}
+
                                     <span>
                                       {copiedMessage === `${index}-${result.provider}`
                                         ? "Copied"
@@ -890,16 +1038,25 @@ function App() {
                                     </span>
                                   </button>
                                 </>
+
                               ) : (
+
                                 <p className="comparison-error">
                                   {result.error || "Provider unavailable"}
                                 </p>
+
                               )}
+
                             </div>
+
                           ))}
+
                         </div>
                       </>
+
                     ) : (
+
+                      /* NORMAL MESSAGE */
                       <>
                         <div className="message-label">
                           {item.role === "user" ? "YOU" : "ASSISTANT"}
@@ -908,11 +1065,15 @@ function App() {
                         {item.role === "assistant" ? (
                           <MarkdownContent content={item.text} />
                         ) : (
-                          <div className="message-text">{item.text}</div>
+                          <div className="message-text">
+                            {item.text}
+                          </div>
                         )}
 
                         {item.role === "assistant" && (
+
                           <div className="response-actions">
+
                             <button
                               className="icon-button"
                               title="Copy response"
@@ -921,6 +1082,7 @@ function App() {
                               {copiedMessage === index
                                 ? <Check size={15} />
                                 : <Copy size={15} />}
+
                               <span>
                                 {copiedMessage === index ? "Copied" : "Copy"}
                               </span>
@@ -935,40 +1097,59 @@ function App() {
                               <RotateCcw size={15} />
                               <span>Regenerate</span>
                             </button>
+
                           </div>
+
                         )}
+
                       </>
+
                     )}
+
                   </div>
+
                 ))}
 
+                {/* AI THINKING */}
                 {isSending && (
+
                   <div className="message assistant">
+
                     <div className="message-label">
                       {compareMode ? "COMPARING MODELS" : "ASSISTANT"}
                     </div>
+
                     <div className="thinking-indicator">
                       <span />
                       <span />
                       <span />
                     </div>
+
                     <p className="thinking-text">
                       {compareMode
                         ? "Getting responses from all three providers..."
                         : "Thinking..."}
                     </p>
+
                   </div>
+
                 )}
 
                 <div ref={messagesEndRef} />
+
               </div>
+
             )}
 
+            {/* ERROR MESSAGE */}
             {chatError && (
+
               <div className="chat-error">
+
                 <span>{chatError}</span>
 
                 {failedPrompt && !isSending && (
+
                   <button
                     className="icon-button"
                     onClick={() => sendMessage(failedPrompt)}
@@ -976,12 +1157,18 @@ function App() {
                     <RotateCcw size={15} />
                     <span>Retry</span>
                   </button>
+
                 )}
+
               </div>
+
             )}
 
+            {/* MESSAGE INPUT */}
             <div className="composer-wrap">
+
               <div className="composer">
+
                 <textarea
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
@@ -997,13 +1184,18 @@ function App() {
                 />
 
                 <div className="composer-bottom">
+
                   <div className="composer-tools">
+
                     <button className="tool-button" disabled>
                       <Paperclip size={18} />
                     </button>
 
+                    {/* MODEL SELECT */}
                     <div className="model-select">
+
                       <Cpu size={16} />
+
                       <select
                         value={model}
                         onChange={(e) => setModel(e.target.value)}
@@ -1013,8 +1205,10 @@ function App() {
                         <option>NVIDIA</option>
                         <option>Gemini</option>
                       </select>
+
                     </div>
 
+                    {/* COMPARE MODE */}
                     <button
                       className={`compare-button ${compareMode ? "active" : ""}`}
                       onClick={() => setCompareMode(!compareMode)}
@@ -1024,9 +1218,12 @@ function App() {
                       <Cpu size={15} />
                       Compare
                     </button>
+
                   </div>
 
+                  {/* SEND / STOP */}
                   {isSending ? (
+
                     <button
                       className="send-button stop-button"
                       onClick={stopGeneration}
@@ -1034,7 +1231,9 @@ function App() {
                     >
                       <Square size={16} />
                     </button>
+
                   ) : (
+
                     <button
                       className="send-button"
                       onClick={() => sendMessage()}
@@ -1042,7 +1241,9 @@ function App() {
                     >
                       <ArrowUp size={19} />
                     </button>
+
                   )}
+
                 </div>
               </div>
 
@@ -1051,9 +1252,14 @@ function App() {
                   ? "Compare Mode uses all three AI providers for every prompt."
                   : "AI responses may be inaccurate. Verify important information."}
               </p>
+
             </div>
+
           </section>
+
         ) : (
+
+          /* OTHER WORKSPACE PAGES */
           <WorkspacePages
             activeView={activeView}
             setActiveView={setActiveView}
@@ -1066,11 +1272,16 @@ function App() {
             activeConversation={activeConversation}
             messages={messages}
           />
+
         )}
+
       </main>
 
+      {/* RIGHT INTELLIGENCE PANEL */}
       {showPanel && (
+
         <aside className={`insights ${mobileInsightsOpen ? "mobile-open" : ""}`}>
+
           <button
             className="mobile-close"
             aria-label="Close AI information panel"
@@ -1084,75 +1295,137 @@ function App() {
             <MoreHorizontal size={19} />
           </div>
 
+          {/* ACTIVE MODEL */}
           <section className="insight-section">
-            <p className="section-label">ACTIVE MODEL</p>
+
+            <p className="section-label">
+              ACTIVE MODEL
+            </p>
 
             <div className="active-model">
+
               <div className="model-icon">
                 <Cpu size={19} />
               </div>
+
               <div>
-                <strong>{compareMode ? "Compare Mode" : model}</strong>
+                <strong>
+                  {compareMode ? "Compare Mode" : model}
+                </strong>
+
                 <small>
-                  {compareMode ? "All three providers" : "Selected provider"}
+                  {compareMode
+                    ? "All three providers"
+                    : "Selected provider"}
                 </small>
               </div>
+
               <span className="status-dot" />
+
             </div>
 
             {responseProvider && !compareMode && (
+
               <div className="response-provider">
                 Last response via: <strong>{responseProvider}</strong>
+
                 {responseProvider.toLowerCase() !== model.toLowerCase() && (
                   <span> (fallback)</span>
                 )}
               </div>
+
             )}
+
           </section>
 
+          {/* MODEL ROUTING */}
           <section className="insight-section">
-            <p className="section-label">MODEL ROUTING</p>
+
+            <p className="section-label">
+              MODEL ROUTING
+            </p>
+
             <div className="routing-list">
-              <div><span>Groq</span><small>Primary provider</small></div>
-              <div><span>NVIDIA</span><small>Fallback provider</small></div>
-              <div><span>Gemini</span><small>Fallback provider</small></div>
+              <div>
+                <span>Groq</span>
+                <small>Primary provider</small>
+              </div>
+
+              <div>
+                <span>NVIDIA</span>
+                <small>Fallback provider</small>
+              </div>
+
+              <div>
+                <span>Gemini</span>
+                <small>Fallback provider</small>
+              </div>
             </div>
+
           </section>
 
+          {/* CONTEXT MEMORY */}
           <section className="insight-section">
-            <p className="section-label">CONTEXT MEMORY</p>
+
+            <p className="section-label">
+              CONTEXT MEMORY
+            </p>
+
             <div className="memory-card">
+
               <div className="memory-header">
                 <Database size={17} />
                 <span>Conversation context</span>
               </div>
-              <p>Your recent conversation messages are used as AI context.</p>
-              <div className="memory-bar"><span /></div>
+
+              <p>
+                Your recent conversation messages are used as AI context.
+              </p>
+
+              <div className="memory-bar">
+                <span />
+              </div>
+
               <small>Conversation history enabled</small>
+
             </div>
+
           </section>
 
+          {/* ACTIVITY */}
           <section className="insight-section">
-            <p className="section-label">ACTIVITY</p>
+
+            <p className="section-label">
+              ACTIVITY
+            </p>
+
             <div className="activity-item">
+
               <Clock3 size={17} />
+
               <div>
                 <strong>
                   {isSending ? "Generating response" : "Workspace active"}
                 </strong>
+
                 <small>
                   {isSending ? "Waiting for AI provider" : "Connected"}
                 </small>
               </div>
+
             </div>
+
           </section>
 
           <div className="panel-footer">
             <span className="status-dot" />
             Connected workspace
           </div>
+
         </aside>
+
       )}
+
     </div>
   );
 }
